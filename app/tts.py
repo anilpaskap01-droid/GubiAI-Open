@@ -134,21 +134,36 @@ class TTSManager:
                 m.voice_state(v["voice"])
 
 
-def _time_stretch(audio: np.ndarray, rate: float, frame: int = 1024, hop: int = 256) -> np.ndarray:
-    """Simple overlap-add time stretch (keeps pitch) for engines without a speed control."""
-    if audio.size < frame * 2:
+def _time_stretch(audio: np.ndarray, rate: float, frame: int = 720, tolerance: int = 180) -> np.ndarray:
+    """WSOLA time stretch (keeps pitch) for engines without a native speed control.
+
+    ``rate`` > 1 makes speech faster. Each output frame is taken from the input position
+    whose waveform best continues the previous frame, which avoids phasing artefacts.
+    """
+    audio = np.asarray(audio, dtype=np.float32)
+    if audio.size < frame * 4 or abs(rate - 1.0) < 1e-3:
         return audio
+    hop_out = frame // 2
+    hop_in = hop_out * rate
     win = np.hanning(frame).astype(np.float32)
-    hop_out = hop
-    hop_in = int(round(hop * rate))
-    n_frames = (len(audio) - frame) // hop_in + 1
+    pad = np.concatenate([np.zeros(tolerance, np.float32), audio, np.zeros(frame + tolerance + hop_out, np.float32)])
+    n_frames = int((len(audio) - frame) / hop_in) + 1
     out = np.zeros(n_frames * hop_out + frame, dtype=np.float32)
     norm = np.zeros_like(out)
-    for i in range(n_frames):
-        a = audio[i * hop_in : i * hop_in + frame]
-        if len(a) < frame:
-            break
-        out[i * hop_out : i * hop_out + frame] += a * win
-        norm[i * hop_out : i * hop_out + frame] += win
+    delta = 0
+    for k in range(n_frames):
+        pos = int(k * hop_in) + tolerance + delta
+        seg = pad[pos : pos + frame]
+        out[k * hop_out : k * hop_out + frame] += seg * win
+        norm[k * hop_out : k * hop_out + frame] += win
+        natural = pad[pos + hop_out : pos + hop_out + frame]
+        nxt = int((k + 1) * hop_in) + tolerance
+        lo = max(nxt - tolerance, 0)
+        region = pad[lo : nxt + tolerance + frame]
+        if len(region) < frame or len(natural) < frame:
+            delta = 0
+            continue
+        corr = np.correlate(region, natural, mode="valid")
+        delta = int(np.argmax(corr)) + lo - nxt
     norm[norm < 1e-3] = 1.0
     return out / norm
