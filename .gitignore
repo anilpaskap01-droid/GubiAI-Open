@@ -1,0 +1,12 @@
+/.venv/
+/models/
+/runtime/
+/logs/
+/data/
+/runs/
+/dist/
+__pycache__/
+*.pyc
+*.part
+*.wav
+!/app/static/*.wav

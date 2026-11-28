@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GubiAI Open</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <img src="/static/icon.svg" alt="" class="logo">
+        <div>
+          <div class="brand-name">GubiAI <span>Open</span></div>
+          <div class="badge" data-i18n="badge"></div>
+        </div>
+      </div>
+      <button class="new-chat" id="newChat"><span class="plus">+</span> <span data-i18n="newChat"></span></button>
+      <div class="list-title" data-i18n="chats"></div>
+      <nav class="chat-list" id="chatList"></nav>
+      <div class="side-footer">
+        <div class="status" id="status"><span class="dot"></span><span class="status-text"></span></div>
+        <div class="model-name" id="modelName"></div>
+        <button class="link-btn" id="aboutBtn" data-i18n="about"></button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+        <label class="ctl">
+          <span class="ctl-label" data-i18n="language"></span>
+          <select id="langSelect" aria-label="Language"></select>
+        </label>
+        <div class="ctl voices">
+          <span class="ctl-label" data-i18n="voice"></span>
+          <div class="voice-pills" id="voicePills" role="radiogroup"></div>
+        </div>
+        <label class="ctl speed">
+          <span class="ctl-label"><span data-i18n="speed"></span> <b id="speedVal">1.0×</b></span>
+          <input type="range" id="speed" min="0.7" max="1.5" step="0.1" value="1">
+        </label>
+        <label class="switch" title="">
+          <input type="checkbox" id="autoRead" checked>
+          <span class="slider"></span>
+          <span class="switch-label" data-i18n="autoRead"></span>
+        </label>
+      </header>
+
+      <section class="messages" id="messages" aria-live="polite"></section>
+
+      <form class="composer" id="composer">
+        <textarea id="input" rows="1" autocomplete="off"></textarea>
+        <button type="submit" class="send" id="sendBtn" aria-label="Send">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6l.1 6.5L15 12l-11.5 1.9z"/></svg>
+        </button>
+      </form>
+    </main>
+  </div>
+
+  <dialog id="aboutDlg">
+    <h3>GubiAI Open</h3>
+    <p id="aboutText"></p>
+    <p class="small">MIT · <span id="aboutVersion"></span></p>
+    <form method="dialog"><button>OK</button></form>
+  </dialog>
+
+  <script src="/static/i18n.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
