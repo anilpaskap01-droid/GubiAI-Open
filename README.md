@@ -2,8 +2,8 @@
 
 <h1 align="center">GubiAI Open</h1>
 
-<p align="center"><b>Fully open-source, fully offline AI chat assistant that talks.</b><br>
-10 languages · 3 voices per language · runs on your own PC · about 3 GB in total</p>
+<p align="center"><b>Fully open-source, fully offline text-to-speech studio and AI chat assistant.</b><br>
+Type text, it reads it aloud · 10 languages · 3 voices per language · runs on your own PC · about 3 GB in total</p>
 
 <p align="center"><a href="#türkçe">Türkçe</a> · <a href="#english">English</a></p>
 
@@ -13,15 +13,19 @@
 
 ## Türkçe
 
-GubiAI Open, tamamen **açık kaynaklı** ve **internetsiz** çalışan bir yapay zekâ sohbet asistanıdır.
-Yazdığın her şeye seçtiğin dilde cevap verir ve cevabı **üç farklı sesten biriyle** sesli okur.
-Konuşmaların hiçbir sunucuya gitmez; her şey senin bilgisayarında çalışır.
+GubiAI Open, tamamen **açık kaynaklı** ve **internetsiz** çalışan bir seslendirme stüdyosu ve yapay zekâ
+sohbet asistanıdır. **Metni yazarsın, seçtiğin dilde üç farklı sesten biriyle okur.** İstersen sohbet
+sekmesinde soru da sorabilirsin; cevabı yine sesli okur. Metinlerin hiçbir sunucuya gitmez; her şey senin
+bilgisayarında çalışır.
 
 **Özellikler**
 
+- **Seslendir** ekranı: metni yaz veya yapıştır, ▶ Seslendir'e bas. Okunan cümle vurgulanır, bir cümleye
+  tıklarsan oradan devam eder. **WAV indir** ile metnin tamamı tek ses dosyası olarak kaydedilir.
+  Uzun metinler cümlelere bölünür; son 30 metin kenar çubuğunda durur.
 - 10 dil: Türkçe, English, Deutsch, Français, Español, Italiano, Português, Nederlands, Polski, Українська
 - Her dilde 3 ses (Türkçe: Ela, Kaan, Deniz)
-- Cevaplar yazılırken cümle cümle seslendirme (bütün cevabı beklemez)
+- **Sohbet** sekmesi: cevaplar yazılırken cümle cümle seslendirme (bütün cevabı beklemez)
 - Hız ayarı, otomatik okuma, Türkçe seslerde duygu seçimi (mutlu, sakin, üzgün…), sohbet geçmişi
   (yalnızca tarayıcında saklanır)
 - Kendi ince ayarlı modelimiz: Qwen3-4B-Instruct-2507 üzerinde **10.000 adımlık QLoRA eğitimi**
@@ -34,21 +38,25 @@ Konuşmaların hiçbir sunucuya gitmez; her şey senin bilgisayarında çalış�
 2. `start.bat`'a çift tıkla. İlk açılışta `setup.ps1` çalışır ve llama.cpp'yi, dil modelini ve
    sesleri indirir (yaklaşık 2,7 GB). Bilgisayarında Python yoksa resmi gömülü Python'u kendisi kullanır;
    hiçbir şeyi sisteme kurmaz.
-3. Tarayıcıda `http://127.0.0.1:8760` açılır. Dili ve sesi üstten seç, yazmaya başla.
+3. Tarayıcıda `http://127.0.0.1:8760` açılır. Dili ve sesi üstten seç, metni yaz ve ▶ Seslendir'e bas
+   (Ctrl+Enter da olur, Esc durdurur).
 
 NVIDIA, AMD ve Intel ekran kartlarında Vulkan ile hızlı çalışır; ekran kartı yoksa işlemciyle de çalışır.
 
 ## English
 
-GubiAI Open is a fully **open-source**, fully **offline** chat assistant. It answers in the
-language you pick and reads the answer aloud with **one of three voices**. Nothing leaves
-your computer.
+GubiAI Open is a fully **open-source**, fully **offline** text-to-speech studio and chat assistant.
+**Type any text and it reads it aloud with one of three voices** in the language you pick. A chat tab
+answers questions and reads the answers aloud too. Nothing leaves your computer.
 
 **Features**
 
+- **Speak** screen: type or paste text and press ▶ Read aloud. The sentence being read is highlighted,
+  clicking a sentence continues from there, and **Download WAV** saves the whole text as one audio file.
+  Long texts are split into sentences; the last 30 texts stay in the sidebar.
 - 10 languages: Turkish, English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Ukrainian
 - 3 voices per language
-- Speech starts sentence by sentence while the answer is still being written
+- **Chat** tab: speech starts sentence by sentence while the answer is still being written
 - Speed control, auto-read, emotion for the Turkish voices, chat history (stored only in your browser)
 - Our own fine-tune: **10,000-step QLoRA** on Qwen3-4B-Instruct-2507, trained to answer real user
   questions in the 10 languages with short, plain, speakable answers, plus identity examples
@@ -60,7 +68,8 @@ your computer.
 2. Double-click `start.bat`. The first run executes `setup.ps1`, which downloads llama.cpp, the
    language model and the voices (about 2.7 GB). Without an installed Python it uses the official
    embeddable Python; nothing is installed system-wide.
-3. Your browser opens `http://127.0.0.1:8760`. Pick a language and a voice and start chatting.
+3. Your browser opens `http://127.0.0.1:8760`. Pick a language and a voice, type your text and press
+   ▶ Read aloud (or Ctrl+Enter; Esc stops).
 
 Runs on NVIDIA, AMD and Intel GPUs through Vulkan, or on the CPU.
 
