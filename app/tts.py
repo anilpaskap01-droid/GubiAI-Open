@@ -121,6 +121,9 @@ class TTSManager:
         model = self._get(v["model"])
         speed = min(max(float(speed or 1.0), 0.5), 2.0)
         if v["model"].startswith("pocket-"):
+            from .vendor.pocket_tts_turkish import EMOTIONS
+
+            emotion = emotion if emotion in EMOTIONS else None
             audio = model.synthesize(clean, v["voice"], emotion=emotion, seed=seed)
             if abs(speed - 1.0) > 0.02 and audio.size:
                 audio = _time_stretch(audio, speed)

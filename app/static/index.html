@@ -38,6 +38,17 @@
           <span class="ctl-label" data-i18n="voice"></span>
           <div class="voice-pills" id="voicePills" role="radiogroup"></div>
         </div>
+        <label class="ctl emotion" id="emotionCtl" hidden>
+          <span class="ctl-label">Duygu</span>
+          <select id="emotion" aria-label="Duygu">
+            <option value="">Nötr</option>
+            <option value="sakin">Sakin</option>
+            <option value="mutlu">Mutlu</option>
+            <option value="şaşkın">Şaşkın</option>
+            <option value="üzgün">Üzgün</option>
+            <option value="kızgın">Kızgın</option>
+          </select>
+        </label>
         <label class="ctl speed">
           <span class="ctl-label"><span data-i18n="speed"></span> <b id="speedVal">1.0×</b></span>
           <input type="range" id="speed" min="0.7" max="1.5" step="0.1" value="1">

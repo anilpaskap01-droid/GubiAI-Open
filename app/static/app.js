@@ -91,10 +91,10 @@
       this.onchange = null;
     }
     get active() { return this.playing || this.queue.length > 0; }
-    say(text, voice, speed) {
+    say(text, voice, speed, emotion) {
       text = (text || "").trim();
       if (!text || !/[\p{L}\p{N}]/u.test(text)) return;
-      this.queue.push({ text, voice, speed, gen: this.gen, job: null });
+      this.queue.push({ text, voice, speed, emotion: emotion || "", gen: this.gen, job: null });
       this._prefetch();
       this._pump();
       this._changed();
@@ -105,7 +105,7 @@
         if (item.job) continue;
         item.job = fetch("/api/tts", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: item.text, voice: item.voice, speed: item.speed }),
+          body: JSON.stringify({ text: item.text, voice: item.voice, speed: item.speed, emotion: item.emotion }),
         }).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
       }
     }
@@ -174,7 +174,10 @@
     sel.value = state.lang;
   }
 
+  const emotionFor = (lang) => (lang === "tr" ? $("#emotion").value : "");
+
   function renderVoices() {
+    $("#emotionCtl").hidden = state.lang !== "tr";
     const info = langInfo(state.lang);
     const active = voiceFor(state.lang);
     const avail = (state.status && state.status.voices) || {};
@@ -285,6 +288,7 @@
     const auto = $("#autoRead").checked;
     const voice = voiceFor(state.lang);
     const speed = parseFloat($("#speed").value);
+    const emotion = emotionFor(state.lang);
     let spokenTo = 0;
     const speakUpTo = (final) => {
       if (!auto) return;
@@ -292,11 +296,11 @@
       for (const end of ends) {
         const seg = reply.content.slice(spokenTo, end);
         if (seg.trim().length < 2) continue;
-        speaker.say(seg, voice, speed);
+        speaker.say(seg, voice, speed, emotion);
         spokenTo = end;
       }
       if (final && spokenTo < reply.content.length) {
-        speaker.say(reply.content.slice(spokenTo), voice, speed);
+        speaker.say(reply.content.slice(spokenTo), voice, speed, emotion);
         spokenTo = reply.content.length;
       }
     };
@@ -362,14 +366,16 @@
     if (speaker.active) { speaker.stop(); return; }
     const msg = chat.messages[idx];
     const text = msg.content;
-    const voice = voiceFor(msg.lang && langInfo(msg.lang) ? msg.lang : state.lang);
+    const mlang = msg.lang && langInfo(msg.lang) ? msg.lang : state.lang;
+    const voice = voiceFor(mlang);
     const speed = parseFloat($("#speed").value);
+    const emotion = emotionFor(mlang);
     let from = 0;
     for (const end of sentenceEnds(text, 0)) {
-      speaker.say(text.slice(from, end), voice, speed);
+      speaker.say(text.slice(from, end), voice, speed, emotion);
       from = end;
     }
-    if (from < text.length) speaker.say(text.slice(from), voice, speed);
+    if (from < text.length) speaker.say(text.slice(from), voice, speed, emotion);
     if (btn) btn.classList.add("on");
   }
 
@@ -408,6 +414,7 @@
       $("#speedVal").textContent = `${parseFloat(e.target.value).toFixed(1)}×`;
       store.set("gubiai.speed", e.target.value);
     });
+    $("#emotion").addEventListener("change", (e) => store.set("gubiai.emotion", e.target.value));
     $("#autoRead").addEventListener("change", (e) => {
       store.set("gubiai.auto", e.target.checked);
       if (!e.target.checked) speaker.stop();
@@ -483,6 +490,7 @@
     $("#speed").value = store.get("gubiai.speed", "1");
     $("#speedVal").textContent = `${parseFloat($("#speed").value).toFixed(1)}×`;
     $("#autoRead").checked = store.get("gubiai.auto", true);
+    $("#emotion").value = store.get("gubiai.emotion", "");
     bind();
     renderAll();
     pollStatus();
