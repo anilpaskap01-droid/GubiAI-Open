@@ -260,7 +260,7 @@
     }
     chat.lang = state.lang;
     chat.messages.push({ role: "user", content: text });
-    const reply = { role: "assistant", content: "" };
+    const reply = { role: "assistant", content: "", lang: state.lang };
     chat.messages.push(reply);
     // move chat to top
     state.chats = [chat, ...state.chats.filter((c) => c.id !== chat.id)];
@@ -352,8 +352,9 @@
     const chat = currentChat();
     if (!chat) return;
     if (speaker.active) { speaker.stop(); return; }
-    const text = chat.messages[idx].content;
-    const voice = voiceFor(state.lang);
+    const msg = chat.messages[idx];
+    const text = msg.content;
+    const voice = voiceFor(msg.lang && langInfo(msg.lang) ? msg.lang : state.lang);
     const speed = parseFloat($("#speed").value);
     let from = 0;
     for (const end of sentenceEnds(text, 0)) {

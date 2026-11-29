@@ -59,7 +59,8 @@ def main(argv=None) -> int:
     env["PYTHONPATH"] = str(a.llama_src / "gguf-py") + os.pathsep + env.get("PYTHONPATH", "")
     f16 = a.out / f"{a.name}-BF16.gguf"
     if not f16.exists():
-        run([sys.executable, a.llama_src / "convert_hf_to_gguf.py", merged, "--outtype", "bf16", "--outfile", f16], env)
+        run([sys.executable, a.llama_src / "convert_hf_to_gguf.py", merged, "--outtype", "bf16", "--outfile", f16,
+             "--model-name", "GubiAI Open 4B"], env)
 
     exe = ".exe" if os.name == "nt" else ""
     imatrix = None
