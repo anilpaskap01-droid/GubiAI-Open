@@ -2,9 +2,13 @@
 # Creates the Python environment and downloads llama.cpp, the language model and the voices.
 #   powershell -ExecutionPolicy Bypass -File setup.ps1            # everything
 #   powershell -ExecutionPolicy Bypass -File setup.ps1 -BaseModel # upstream Qwen3-4B instead of the fine-tune
+#   other switches: -EmbeddedPython (ignore installed Python), -SkipPython, -SkipModel, -SkipVoices
 param(
     [switch]$BaseModel,
     [switch]$SkipPython,
+    [switch]$EmbeddedPython,
+    [switch]$SkipModel,
+    [switch]$SkipVoices,
     [string]$Release = "v1.0.0"
 )
 $ErrorActionPreference = "Stop"
@@ -27,7 +31,7 @@ function Get-File($url, $dest, $sha) {
     New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
     Write-Host "   downloading $url"
     $tmp = "$dest.part"
-    & curl.exe -L --fail --retry 5 -C - -o $tmp $url
+    & curl.exe -L --fail --retry 5 --progress-bar -C - -o $tmp $url
     if ($LASTEXITCODE -ne 0) { throw "download failed: $url" }
     if ($sha) {
         $h = (Get-FileHash $tmp -Algorithm SHA256).Hash
@@ -37,19 +41,53 @@ function Get-File($url, $dest, $sha) {
 }
 
 # 1) Python environment ---------------------------------------------------------------
-if (-not $SkipPython) {
-    Step "Python environment"
-    $py = $null
-    foreach ($cand in @(@("py", "-3.12"), @("py", "-3"), @("python"))) {
+# Uses an installed Python 3.10+ (a .venv is created); without one, the official embeddable
+# Python from python.org is unpacked into runtime\python (nothing is installed system-wide).
+$PyEmbedUrl = "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip"
+$PyEmbedSha = "4ACBED6DD1C744B0376E3B1CF57CE906F9DC9E95E68824584C8099A63025A3C3"
+
+function Find-Python {
+    foreach ($spec in @("py -3.12", "py -3.13", "py -3.11", "py -3.10", "python")) {
+        $parts = $spec.Split(" ")
+        if (-not (Get-Command $parts[0] -ErrorAction SilentlyContinue)) { continue }
+        $rest = @($parts | Select-Object -Skip 1)
         try {
-            $v = & $cand[0] $cand[1..9] -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null
-            if ($LASTEXITCODE -eq 0 -and [version]$v -ge [version]"3.10") { $py = $cand; break }
+            $v = & $parts[0] @rest -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null
+            if ($LASTEXITCODE -eq 0 -and $v -match '^\d+\.\d+$' -and [version]$v -ge [version]"3.10") { return $spec }
         } catch {}
     }
-    if (-not $py) { throw "Python 3.10+ not found. Install it from https://www.python.org/downloads/ and run setup again." }
-    if (-not (Test-Path ".venv\Scripts\python.exe")) { & $py[0] $py[1..9] -m venv .venv }
-    & .venv\Scripts\python.exe -m pip install --disable-pip-version-check -q --upgrade pip
-    & .venv\Scripts\python.exe -m pip install --disable-pip-version-check -q -r requirements.txt
+    return $null
+}
+
+if (-not $SkipPython) {
+    Step "Python environment"
+    $spec = if ($EmbeddedPython) { $null } else { Find-Python }
+    if ($spec) {
+        Write-Host "   using $spec"
+        $parts = $spec.Split(" ")
+        $rest = @($parts | Select-Object -Skip 1)
+        if (-not (Test-Path ".venv\Scripts\python.exe")) { & $parts[0] @rest -m venv .venv }
+        $pyexe = ".venv\Scripts\python.exe"
+    } else {
+        Write-Host "   no Python found: using the embeddable Python 3.12 in runtime\python"
+        $pyexe = "runtime\python\python.exe"
+        if (-not (Test-Path $pyexe)) {
+            Get-File $PyEmbedUrl "runtime\python-embed.zip" $PyEmbedSha
+            Expand-Archive -Force "runtime\python-embed.zip" "runtime\python"
+            Remove-Item "runtime\python-embed.zip"
+            # enable site-packages and make the project folder importable (python -m app)
+            $pth = Get-ChildItem "runtime\python\python*._pth" | Select-Object -First 1
+            $lines = (Get-Content $pth.FullName) -replace '^#\s*import site', 'import site'
+            $lines += "..\.."
+            Set-Content -Encoding ascii $pth.FullName $lines
+            Get-File "https://bootstrap.pypa.io/get-pip.py" "runtime\get-pip.py" $null
+            & $pyexe "runtime\get-pip.py" --no-warn-script-location -q
+            if ($LASTEXITCODE -ne 0) { throw "pip bootstrap failed" }
+            Remove-Item "runtime\get-pip.py"
+        }
+    }
+    & $pyexe -m pip install --disable-pip-version-check --no-warn-script-location -q --upgrade pip
+    & $pyexe -m pip install --disable-pip-version-check --no-warn-script-location -q -r requirements.txt
     if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
 }
 
@@ -68,6 +106,7 @@ if (-not (Test-Path "runtime\llama\llama-server.exe")) {
 }
 
 # 3) Language model ------------------------------------------------------------------
+if (-not $SkipModel) {
 Step "Language model"
 if ($BaseModel) {
     $m = $Assets.base_model
@@ -78,7 +117,10 @@ $url = if ($m.url) { $m.url } else { "$RelBase/$($m.file)" }
 Get-File $url "models\llm\$($m.file)" $m.sha256
 Set-Content -Encoding ascii "models\llm\active.txt" $m.file
 
+}
+
 # 4) Voices (Turkish Pocket TTS + 23 Piper voices, int8) -------------------------------
+if (-not $SkipVoices) {
 Step "Voices"
 $v = $Assets.voices
 if (-not (Test-Path "models\tts\voices-$($v.version).ok")) {
@@ -87,6 +129,8 @@ if (-not (Test-Path "models\tts\voices-$($v.version).ok")) {
     Expand-Archive -Force $zip "models\tts"
     Remove-Item $zip
     Set-Content "models\tts\voices-$($v.version).ok" "ok"
+}
+
 }
 
 Step "Done. Start GubiAI Open with start.bat"

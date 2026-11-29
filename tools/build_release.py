@@ -59,6 +59,9 @@ def main(argv=None) -> int:
     p.add_argument("--model", type=Path)
     p.add_argument("--base-model", type=Path)
     p.add_argument("--base-url")
+    p.add_argument("--base-name", help="upstream base GGUF file name (when --base-model is not local)")
+    p.add_argument("--base-sha", help="its SHA-256")
+    p.add_argument("--base-size", type=int, default=0)
     p.add_argument("--llama-zip", type=Path)
     p.add_argument("--out", type=Path, default=ROOT / "dist")
     p.add_argument("--voices-only", action="store_true")
@@ -77,8 +80,9 @@ def main(argv=None) -> int:
     assets = {
         "llama_sha256": sha256(a.llama_zip),
         "model": {"file": a.model.name, "sha256": sha256(model_dst), "size": model_dst.stat().st_size},
-        "base_model": {"file": a.base_model.name, "url": a.base_url, "sha256": sha256(a.base_model),
-                       "size": a.base_model.stat().st_size},
+        "base_model": ({"file": a.base_model.name, "url": a.base_url, "sha256": sha256(a.base_model),
+                        "size": a.base_model.stat().st_size} if a.base_model else
+                       {"file": a.base_name, "url": a.base_url, "sha256": a.base_sha.upper(), "size": a.base_size}),
         "voices": {"file": voices.name, "version": VOICES_VERSION, "sha256": sha256(voices),
                    "size": voices.stat().st_size},
     }

@@ -1,0 +1,20 @@
+{
+  "llama_sha256": "36C21A6F74695B573A9099CC78073D2B880E01C71FAF43414C2BC3C1DEA90826",
+  "model": {
+    "file": "gubiai-open-4b-Q3_K_M.gguf",
+    "sha256": "",
+    "size": 0
+  },
+  "base_model": {
+    "file": "Qwen3-4B-Instruct-2507-Q3_K_M.gguf",
+    "url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q3_K_M.gguf",
+    "sha256": "9C6E0763577125A994A9BEA0BBD7A737AC4498B8A6A4E0F788727553AF1806C9",
+    "size": 2075618400
+  },
+  "voices": {
+    "file": "gubiai-voices-v1.zip",
+    "version": "1",
+    "sha256": "B20145FE74389E3933EE76E9A426B5BAE7A0F8594282F6A41EBAD359B99E10FD",
+    "size": 517154079
+  }
+}
