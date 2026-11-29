@@ -94,13 +94,12 @@ def main(argv=None) -> int:
     tok = token()
     base = f"https://api.github.com/repos/{a.repo}"
     notes = a.notes_file.read_text(encoding="utf-8") if a.notes_file else ""
-    try:
-        rel = api("GET", f"{base}/releases/tags/{a.tag}", tok)
-        rel = api("PATCH", f"{base}/releases/{rel['id']}", tok, {"name": a.title, "body": notes, "draft": a.draft})
+    # drafts are not found by /releases/tags/<tag>, so look through the list
+    found = [r for r in api("GET", f"{base}/releases?per_page=100", tok) if r.get("tag_name") == a.tag]
+    if found:
+        rel = api("PATCH", f"{base}/releases/{found[0]['id']}", tok, {"name": a.title, "body": notes, "draft": a.draft})
         print("release exists:", rel["html_url"])
-    except urllib.error.HTTPError as e:
-        if e.code != 404:
-            raise
+    else:
         rel = api("POST", f"{base}/releases", tok, {"tag_name": a.tag, "target_commitish": a.target,
                                                     "name": a.title, "body": notes, "draft": a.draft})
         print("release created:", rel["html_url"])
