@@ -24,8 +24,10 @@ stored in this git repository.
   (Apache-2.0) for the 10 languages, [OpenAssistant/oasst2](https://huggingface.co/datasets/OpenAssistant/oasst2)
   (Apache-2.0) first-turn pairs to top up German, French, Italian, Polish, Dutch and Ukrainian, plus
   identity examples written for this project (`training/identity.py`).
-* The released fine-tuned weights (`gubiai-open-4b-*.gguf`) are a derivative of Qwen3 and are
-  distributed under Apache-2.0.
+* Training answers were self-distilled: the base model answered the prompts under strict style rules
+  (`training/distill.py`); the data and the LoRA adapter are published as release assets.
+* The released fine-tuned weights (`gubiai-open-4b-*.gguf`, the LoRA adapter) are a derivative of Qwen3
+  and are distributed under Apache-2.0.
 
 ## Voices
 
