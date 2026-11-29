@@ -61,7 +61,9 @@ if (-not (Test-Path "runtime\llama\llama-server.exe")) {
     $tmp = "runtime\llama-tmp"
     Expand-Archive -Force $zip $tmp
     New-Item -ItemType Directory -Force "runtime\llama" | Out-Null
-    Get-ChildItem $tmp -Recurse -Include "llama-server.exe", "*.dll", "LICENSE*" | ForEach-Object { Copy-Item $_.FullName "runtime\llama\" -Force }
+    # only what llama-server needs (the other tools' *-impl.dll files are skipped)
+    $keep = @("llama-server.exe", "llama-server-impl.dll", "llama.dll", "llama-common.dll", "mtmd.dll", "ggml*.dll", "libomp.dll", "LICENSE*")
+    Get-ChildItem $tmp -Recurse -Include $keep | ForEach-Object { Copy-Item $_.FullName "runtime\llama\" -Force }
     Remove-Item -Recurse -Force $tmp, $zip
 }
 
