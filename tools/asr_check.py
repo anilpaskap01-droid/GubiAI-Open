@@ -81,14 +81,19 @@ def main(argv=None) -> int:
     p.add_argument("--whisper", default="small")
     p.add_argument("--voices", nargs="*", default=None)
     p.add_argument("--save-wavs", type=Path, default=None)
+    p.add_argument("--device", default="auto", choices=["auto", "cuda", "cpu"])
     a = p.parse_args(argv)
 
     from faster_whisper import WhisperModel
 
-    try:
-        asr = WhisperModel(a.whisper, device="cuda", compute_type="float16")
-    except Exception:
-        asr = WhisperModel(a.whisper, device="cpu", compute_type="int8")
+    asr = None
+    if a.device in ("auto", "cuda"):
+        try:
+            asr = WhisperModel(a.whisper, device="cuda", compute_type="float16")
+        except Exception:
+            asr = None
+    if asr is None:
+        asr = WhisperModel(a.whisper, device="cpu", compute_type="int8", cpu_threads=6)
     tts = TTSManager(a.models)
     results = {}
     for code, lang in catalog.LANGUAGES.items():

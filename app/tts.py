@@ -40,11 +40,17 @@ class PiperModel:
         cfg = onnx_path.with_name(onnx_path.name + ".json")
         self.voice = PiperVoice.load(str(onnx_path), config_path=str(cfg), use_cuda=False)
         self.sample_rate = int(self.voice.config.sample_rate)
+        # Character-based voices (phoneme_type "text", e.g. uk_UA-ukrainian_tts) only know lower-case letters.
+        import json
+
+        self.text_based = json.loads(cfg.read_text(encoding="utf-8")).get("phoneme_type") == "text"
         self._lock = threading.Lock()
 
     def synthesize(self, text: str, speaker: int | None = None, length_scale: float | None = None) -> np.ndarray:
         from piper import SynthesisConfig
 
+        if self.text_based:
+            text = text.lower()
         cfg = SynthesisConfig(speaker_id=speaker, length_scale=length_scale)
         chunks = []
         with self._lock:

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "gubiai-ui",
+      "runtimeExecutable": "C:/Users/anilp/Music/gamehub/GubiAI-Open/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "app", "--no-llm", "--port", "8765"],
+      "port": 8765
+    },
+    {
+      "name": "gubiai",
+      "runtimeExecutable": "C:/Users/anilp/Music/gamehub/GubiAI-Open/.venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "app", "--port", "8760"],
+      "port": 8760
+    }
+  ]
+}
