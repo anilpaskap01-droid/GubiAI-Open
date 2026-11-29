@@ -2,8 +2,8 @@
   "llama_sha256": "36C21A6F74695B573A9099CC78073D2B880E01C71FAF43414C2BC3C1DEA90826",
   "model": {
     "file": "gubiai-open-4b-Q3_K_M.gguf",
-    "sha256": "",
-    "size": 0
+    "sha256": "7C36E8496A5E17A6DFE471B5F33533A4DC7456EE6BE3EA2D261C65B252B713CE",
+    "size": 2075616192
   },
   "base_model": {
     "file": "Qwen3-4B-Instruct-2507-Q3_K_M.gguf",

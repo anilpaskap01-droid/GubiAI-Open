@@ -62,7 +62,8 @@ def main(argv=None) -> int:
         headers={"Content-Type": "application/json"})
     r = c.getresponse()
     got = r.read(300)
-    c.close()  # abort
+    r.close()  # abort: the response holds the socket, close both
+    c.close()
     t0 = time.time()
     status, text, err = chat_text(a.url, "tr", "Bir kelimeyle cevap ver: gökyüzü ne renk?")
     check("abort_then_next_request", status == 200 and text and not err, f"{time.time() - t0:.1f}s first={len(got)}B -> {text[:60]!r}")

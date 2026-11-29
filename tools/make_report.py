@@ -60,9 +60,13 @@ def loss_svg(train: list[tuple[int, float]], evals: list[tuple[int, float]], pat
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     DOCS.mkdir(exist_ok=True)
     out = ["# Results", ""]
-    log = RUNS / "gubiai-lora" / "log.jsonl"
+    log = RUNS / "gubiai-lora-v2" / "log.jsonl"
+    if not log.exists():
+        log = RUNS / "gubiai-lora" / "log.jsonl"
     if log.exists():
         rows = [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines() if l.strip()]
         train = [(r["step"], r["loss"]) for r in rows if r.get("event") == "train"]
@@ -71,19 +75,37 @@ def main() -> int:
         fin = next((r for r in reversed(rows) if r.get("event") in ("finished", "stopped")), {})
         loss_svg(train, evals, DOCS / "loss.svg")
         out += ["## Fine-tuning (QLoRA)", "",
-                f"* Steps: **{train[-1][0] if train else 0:,}** (batch 1, LoRA r=16 on all linear layers, 4-bit NF4 base)",
+                f"* Steps: **{train[-1][0] if train else 0:,}** (batch 1, LoRA r=16 on all linear layers, 4-bit NF4 base, lr 8e-5 cosine)",
                 f"* Training examples available: {data.get('train_examples', '?'):,} ({data.get('train_tokens', 0):,} tokens)",
-                f"* Held-out loss: **{evals[0][1]:.3f} → {evals[-1][1]:.3f}**" if len(evals) > 1 else "* Held-out loss: n/a",
+                (f"* Held-out loss (distilled answers the model never trained on): {evals[0][1]:.3f} at step 0, "
+                 f"**{min(v for _, v in evals):.3f} at step {min(evals, key=lambda e: e[1])[0]:,}** (shipped), "
+                 f"{evals[-1][1]:.3f} at step {evals[-1][0]:,} (later epochs over-fit)") if len(evals) > 1 else "* Held-out loss: n/a",
                 f"* Wall time: {fin.get('hours', '?')} h on an RTX 5050 Laptop GPU (8 GB)", "",
                 "![loss](loss.svg)", ""]
     base, tuned = load("eval_base.json"), load("eval_tuned.json")
     if base and tuned:
-        out += ["## Base vs. fine-tuned (same prompts, temperature 0)", "",
-                "| | language correct | uses Markdown | mean length (chars) | says its name (identity probes) |",
-                "|---|---|---|---|---|"]
+        import re
+
+        emoji = re.compile("[\U0001F300-\U0001FAFF☀-➿⭐✅❌]")
+
+        def emoji_share(d):
+            s = d.get("samples", [])
+            return sum(bool(emoji.search(x["answer"])) for x in s) / max(len(s), 1)
+
+        n = len(tuned.get("samples", []))
+        out += [f"## Base vs. fine-tuned ({n} held-out prompts, 10 languages, temperature 0, both Q3_K_M)", "",
+                "| | language correct | uses Markdown | uses emoji | mean length (chars) | says its name (identity probes) |",
+                "|---|---|---|---|---|---|"]
         for name, d in (("Qwen3-4B-Instruct-2507 (base)", base), ("GubiAI Open 4B (fine-tuned)", tuned)):
             o = d["overall"]
-            out.append(f"| {name} | {o['lang_ok']:.0%} | {o['markdown']:.0%} | {o['chars']:.0f} | {o['identity_ok']:.0%} |")
+            out.append(f"| {name} | {o['lang_ok']:.0%} | {o['markdown']:.0%} | {emoji_share(d):.0%} | {o['chars']:.0f} | "
+                       f"{o['identity_ok']:.0%} |")
+        for tag, label in (("lora_best", "step 3000 (lowest held-out loss, shipped)"), ("lora_final", "step 10000")):
+            d = load(f"eval_{tag}.json")
+            if d:
+                o = d["overall"]
+                out.append(f"| adapter {label}, on base Q3 | {o['lang_ok']:.0%} | {o['markdown']:.0%} | {emoji_share(d):.0%} | "
+                           f"{o['chars']:.0f} | {o['identity_ok']:.0%} |")
         out += ["", "| language | base: lang / md / id | fine-tuned: lang / md / id |", "|---|---|---|"]
         for code in tuned["per_language"]:
             b, t = base["per_language"][code], tuned["per_language"][code]
