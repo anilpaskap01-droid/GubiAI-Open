@@ -96,9 +96,51 @@ def conversation(lang: str, prompt: str, answer: str, source: str) -> dict:
     }
 
 
+def build_distilled(a) -> int:
+    """v2 dataset: self-distilled answers (training/distill.py) + identity examples."""
+    rng = random.Random(a.seed)
+    held_out = set()
+    if a.eval_out and a.eval_out.exists():  # never train on the chat-eval prompts
+        for line in a.eval_out.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                held_out.add(json.loads(line)["messages"][1]["content"].strip())
+    rows = [json.loads(l) for l in a.distill.read_text(encoding="utf-8").splitlines() if l.strip()]
+    # second filter: text-continuation / question-writing tasks and leftover emphasis/code marks
+    task = re.compile(r"(devamını|paragrafın devam|sonraki cümle|write a question|napisz pytanie|"
+                      r"schreibe eine frage|escribe una pregunta|scrivi una domanda|écris une question|"
+                      r"next sentence|następne zdanie|вигадай питання|напиши питання)", re.I)
+    good = [r for r in rows if r.get("ok") and r["prompt"].strip() not in held_out
+            and not task.search(r["prompt"]) and not re.search(r"[*`_]{1,2}\S", r["answer"])]
+    by_lang: dict[str, list] = {}
+    for r in good:
+        by_lang.setdefault(r["lang"], []).append(r)
+    train, loss_eval, stats = [], [], Counter()
+    for code, items in by_lang.items():
+        rng.shuffle(items)
+        loss_eval += [conversation(code, r["prompt"], r["answer"], "distill") for r in items[:20]]
+        train += [conversation(code, r["prompt"], r["answer"], "distill") for r in items[20:]]
+        stats[code] = len(items) - 20
+    for ex in identity_examples():
+        for _ in range(a.identity_repeat):
+            train.append(conversation(ex["lang"], ex["prompt"], ex["response"], "identity"))
+    stats["identity"] = len(identity_examples()) * a.identity_repeat
+    rng.shuffle(train)
+    rng.shuffle(loss_eval)
+    with a.out.open("w", encoding="utf-8") as f:
+        for row in train:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    with a.out.with_name("eval_loss.jsonl").open("w", encoding="utf-8") as f:
+        for row in loss_eval:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    print(json.dumps({"train": len(train), "loss_eval": len(loss_eval), "rejected_or_heldout": len(rows) - len(good),
+                      "per_source": stats}, ensure_ascii=False, indent=1))
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("--aya", type=Path, required=True)
+    p.add_argument("--distill", type=Path, default=None, help="build the v2 set from distilled answers")
+    p.add_argument("--aya", type=Path, default=None)
     p.add_argument("--oasst", type=Path, default=None, help="oasst2 train parquet (adds pairs for weak languages)")
     p.add_argument("--min-per-lang", type=int, default=1400, help="oversample languages below this (max 3x)")
     p.add_argument("--out", type=Path, required=True)
@@ -108,6 +150,8 @@ def main(argv=None) -> int:
     p.add_argument("--identity-repeat", type=int, default=6)
     p.add_argument("--seed", type=int, default=1234)
     a = p.parse_args(argv)
+    if a.distill:
+        return build_distilled(a)
 
     import pandas as pd
 
