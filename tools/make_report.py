@@ -109,6 +109,12 @@ def main() -> int:
             out.append(f"| {code} | {'yes' if r['lang_ok'] else 'no'} | {r['first_token_s']} s | "
                        f"{', '.join(str(v['audio_s']) for v in r['tts'].values())} |")
         out.append("")
+    stress = load("stress.json")
+    if stress:
+        out += ["## Robustness", "", "| check | result | detail |", "|---|---|---|"]
+        for k, v in stress.items():
+            out.append(f"| {k} | {'pass' if v['ok'] else 'FAIL'} | {str(v['detail'])[:90].replace('|', '/')} |")
+        out.append("")
     size = load("size.json")
     if size:
         out += ["## Size on disk", "", "| part | MB |", "|---|---|"]
