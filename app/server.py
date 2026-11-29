@@ -11,6 +11,7 @@ import argparse
 import json
 import mimetypes
 import os
+import re
 import sys
 import threading
 import time
@@ -27,6 +28,13 @@ from .tts import TTSError, TTSManager
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_BODY = 2 * 1024 * 1024
+# Qwen-family models occasionally slip a Chinese word into other languages; none of the 10
+# app languages uses these scripts, so they are removed from the streamed answer.
+CJK = re.compile(r"[぀-ヿ㐀-䶿一-鿿가-힯豈-﫿　-〿＀-｠]+")
+
+
+def strip_cjk(text: str) -> str:
+    return CJK.sub("", text)
 
 
 class App:
@@ -202,7 +210,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             for tok in self.app.llm.stream_chat(messages, temperature=temperature, stop_event=stop):
                 n += 1
-                if not emit({"t": tok}):
+                tok = strip_cjk(tok)
+                if tok and not emit({"t": tok}):
                     return
             emit({"done": True, "tokens": n, "seconds": round(time.time() - t0, 2)})
         except LLMError as e:

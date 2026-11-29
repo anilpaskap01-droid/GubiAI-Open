@@ -136,6 +136,13 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.req("POST", "/api/chat", {"lang": "tr", "messages": [{"role": "user", "content": "a"}]},
                                   headers={"Origin": "http://evil.example"})[0], 403)
 
+    def test_cjk_stripped(self):
+        from app.server import strip_cjk
+
+        self.assertEqual(strip_cjk("Özellikle 绿茶 ve çay"), "Özellikle  ve çay")
+        self.assertEqual(strip_cjk("Привіт, こんにちは! 안녕"), "Привіт, ! ")
+        self.assertEqual(strip_cjk("Ελληνικά and Türkçe ğüşıöç"), "Ελληνικά and Türkçe ğüşıöç")
+
     def test_tts_unknown_voice(self):
         code, _, body = self.req("POST", "/api/tts", {"text": "hi", "voice": "zz-9"})
         self.assertEqual(code, 400)
