@@ -128,6 +128,10 @@ class TTSManager:
             if abs(speed - 1.0) > 0.02 and audio.size:
                 audio = _time_stretch(audio, speed)
             return audio, model.sample_rate
+        if lang == "uk":  # Cyrillic-only voice: spell out numbers, transliterate Latin words
+            from .uk_text import prepare_uk
+
+            clean = prepare_uk(clean)
         audio = model.synthesize(clean, speaker=v.get("speaker"), length_scale=1.0 / speed)
         return audio, model.sample_rate
 
