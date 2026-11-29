@@ -137,9 +137,11 @@ class LlamaServer:
             content = str(m.get("content", ""))[:16000]
             if role in ("user", "assistant") and content.strip():
                 clean.append({"role": role, "content": content})
-        # the conversation must start with a user turn
+        # the conversation must start with a user turn and end with one (the turn to answer)
         while clean and clean[0]["role"] != "user":
             clean.pop(0)
+        while clean and clean[-1]["role"] != "user":
+            clean.pop()
         return msgs + clean
 
     def stream_chat(self, messages: list[dict], temperature: float = 0.7, max_tokens: int = 1024,
