@@ -83,5 +83,29 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(s.health(), "down")
 
 
+
+class CpuFallbackTests(unittest.TestCase):
+    def test_crashing_server_is_retried_on_cpu_once(self):
+        from unittest import mock
+
+        import app.llm as llm
+
+        with tempfile.TemporaryDirectory() as d:
+            bat = Path(d) / "fail.bat"
+            bat.write_text("@exit /b 3\r\n")
+            (Path(d) / "llm").mkdir()
+            (Path(d) / "llm" / "m.gguf").write_bytes(b"x")
+            with mock.patch.object(llm, "find_server", return_value=bat):
+                s = llm.LlamaServer(Path(d), Path(d))
+                s.external_url = None
+                s.start()
+                s.proc.wait(timeout=10)
+                self.assertEqual(s.health(), "loading")  # restarted with --device none
+                self.assertIn("--device", s.extra_args)
+                s.proc.wait(timeout=10)
+                self.assertEqual(s.health(), "error")  # no second retry
+                self.assertIn("exited with code 3", s.last_error)
+
+
 if __name__ == "__main__":
     unittest.main()

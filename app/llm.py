@@ -105,6 +105,17 @@ class LlamaServer:
                 return "down"
             if self.proc.poll() is not None:
                 self.last_error = f"llama-server exited with code {self.proc.returncode}"
+                # A GPU driver/memory problem should not leave the user without a model:
+                # retry once on the CPU only.
+                if "--device" not in self.extra_args:
+                    self.extra_args = [*self.extra_args, "--device", "none"]
+                    self.proc = None
+                    try:
+                        self.start()
+                        self.last_error += " (retrying on CPU)"
+                        return "loading"
+                    except LLMError:
+                        pass
                 return "error"
         try:
             with urllib.request.urlopen(self.base_url + "/health", timeout=2) as r:
