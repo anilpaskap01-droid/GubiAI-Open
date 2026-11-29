@@ -128,7 +128,7 @@ select {
 .tool.on { color: var(--accent); border-color: var(--accent); }
 .meta { font-size: 11px; color: var(--muted); margin-left: auto; align-self: center; }
 
-.empty { margin: auto; text-align: center; max-width: 620px; padding: 20px; }
+.empty { margin: auto; text-align: center; width: 100%; max-width: 640px; padding: 20px; }
 .empty img { width: 72px; height: 72px; }
 .empty h1 { font-size: 26px; margin: 12px 0 4px; }
 .empty p { color: var(--muted); margin: 0 0 20px; }
