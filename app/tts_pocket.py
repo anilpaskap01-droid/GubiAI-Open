@@ -26,6 +26,8 @@ FADE_MS = 8.0
 EOS_THRESHOLD = -4.0
 TOKENS_PER_SECOND_ESTIMATE = 3.0
 GEN_SECONDS_PADDING = 2.0
+# respellings for words the Turkish model would read letter by letter or oddly
+PRONUNCIATIONS = {"GubiAI Open": "Gubi Ey Ay Opın", "GubiAI": "Gubi Ey Ay", "AI": "Ey Ay", "llama.cpp": "lama si pi pi", "ChatGPT": "Çet Ci Pi Ti"}
 
 
 def _np_dtype(name: str):
@@ -57,7 +59,7 @@ class PocketTTS:
         self._dt = dt
 
         tok = self.dir / meta.get("tokenizer_file", "tokenizer.model")
-        self.frontend = TextFrontend(tok)
+        self.frontend = TextFrontend(tok, PRONUNCIATIONS)
         self.tokenizer = self.frontend._sp
 
         bos_file = meta.get("bos_before_voice_file")
