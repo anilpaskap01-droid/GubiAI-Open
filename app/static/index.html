@@ -17,9 +17,19 @@
           <div class="badge" data-i18n="badge"></div>
         </div>
       </div>
-      <button class="new-chat" id="newChat"><span class="plus">+</span> <span data-i18n="newChat"></span></button>
-      <div class="list-title" data-i18n="chats"></div>
-      <nav class="chat-list" id="chatList"></nav>
+      <div class="modes" role="tablist">
+        <button type="button" class="mode-btn" data-mode="tts" role="tab"><span class="mi">🔊</span> <span data-i18n="modeTts"></span></button>
+        <button type="button" class="mode-btn" data-mode="chat" role="tab"><span class="mi">💬</span> <span data-i18n="modeChat"></span></button>
+      </div>
+      <div class="side-chat" id="sideChat">
+        <button class="new-chat" id="newChat"><span class="plus">+</span> <span data-i18n="newChat"></span></button>
+        <div class="list-title" data-i18n="chats"></div>
+        <nav class="chat-list" id="chatList"></nav>
+      </div>
+      <div class="side-tts" id="sideTts">
+        <div class="list-title" data-i18n="ttsRecent"></div>
+        <nav class="chat-list" id="ttsList"></nav>
+      </div>
       <div class="side-footer">
         <div class="status" id="status"><span class="dot"></span><span class="status-text"></span></div>
         <div class="model-name" id="modelName"></div>
@@ -53,12 +63,31 @@
           <span class="ctl-label"><span data-i18n="speed"></span> <b id="speedVal">1.0×</b></span>
           <input type="range" id="speed" min="0.7" max="1.5" step="0.1" value="1">
         </label>
-        <label class="switch" title="">
+        <label class="switch" id="autoReadCtl" title="">
           <input type="checkbox" id="autoRead" checked>
           <span class="slider"></span>
           <span class="switch-label" data-i18n="autoRead"></span>
         </label>
       </header>
+
+      <section class="tts" id="ttsView">
+        <div class="tts-head">
+          <h1 data-i18n="ttsTitle"></h1>
+          <p data-i18n="ttsSub"></p>
+        </div>
+        <div class="tts-card">
+          <textarea id="ttsText" spellcheck="true" aria-label="Text"></textarea>
+          <div class="tts-preview" id="ttsPreview" hidden></div>
+          <div class="tts-bar">
+            <span class="tts-info" id="ttsInfo"></span>
+            <button type="button" class="btn ghost" id="ttsSample" data-i18n="ttsSample"></button>
+            <button type="button" class="btn ghost" id="ttsClear" data-i18n="ttsClear"></button>
+            <button type="button" class="btn ghost" id="ttsDownload"></button>
+            <button type="button" class="btn primary" id="ttsPlay"></button>
+          </div>
+        </div>
+        <p class="tts-hint" data-i18n="ttsHint"></p>
+      </section>
 
       <section class="messages" id="messages" aria-live="polite"></section>
 
