@@ -10,3 +10,4 @@ __pycache__/
 *.part
 *.wav
 !/app/static/*.wav
+/web/node_modules
