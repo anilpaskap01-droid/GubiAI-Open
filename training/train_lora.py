@@ -177,6 +177,7 @@ def main(argv=None) -> int:
     if eval_data and start_step == 0 and not a.bench:
         log({"event": "eval", "step": 0, "eval_loss": round(evaluate(), 4)})
 
+    best = {"loss": float("inf")}
     model.train()
     total_steps = a.bench or a.steps
     t0 = time.time()
@@ -210,7 +211,12 @@ def main(argv=None) -> int:
             run_loss, run_n = 0.0, 0
         if not a.bench:
             if eval_data and step % a.eval_every == 0:
-                log({"event": "eval", "step": step, "eval_loss": round(evaluate(), 4)})
+                ev = evaluate()
+                log({"event": "eval", "step": step, "eval_loss": round(ev, 4)})
+                if ev < best["loss"]:
+                    best["loss"] = ev
+                    save(step, "best")
+                    log({"event": "best", "step": step, "eval_loss": round(ev, 4)})
             if step % a.save_every == 0:
                 save(step)
     if not a.bench:
