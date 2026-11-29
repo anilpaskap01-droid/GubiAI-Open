@@ -64,6 +64,26 @@ your computer.
 
 Runs on NVIDIA, AMD and Intel GPUs through Vulkan, or on the CPU.
 
+## Results
+
+Measured on this project's own machine (RTX 5050 Laptop GPU, i5-13500HX); full tables in
+[docs/RESULTS.md](docs/RESULTS.md).
+
+| | base Qwen3-4B-Instruct-2507 | **GubiAI Open 4B** (10,000-step QLoRA) |
+|---|---|---|
+| answers in the selected language (100 held-out prompts, 10 languages) | 98% | **99%** |
+| answers with Markdown (bad for speech) | 6% | **0%** |
+| answers with emoji | 11% | **1%** |
+| Turkish: Markdown / says its name | 40% / 0% | **0% / 100%** |
+
+* 30 voices, Whisper transcription of synthesized test sentences: **0.7%** mean character error rate.
+* End-to-end through the HTTP API (10 languages × 3 voices): **0 failures**; robustness checks
+  (aborted streams, 8 parallel requests, odd inputs): **9/9 pass**; unit tests: **55 pass**.
+* Size on disk: **2.87 GB** (model 2.08 GB, voices 0.52 GB, Python env 0.18 GB, llama.cpp 0.09 GB).
+
+Honest limits: this is a small 4B model. It is fluent and follows the language and style well,
+but it can state wrong facts with confidence. Check important information elsewhere.
+
 ## How it works
 
 ```
