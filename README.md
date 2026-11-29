@@ -22,16 +22,18 @@ Konuşmaların hiçbir sunucuya gitmez; her şey senin bilgisayarında çalış�
 - 10 dil: Türkçe, English, Deutsch, Français, Español, Italiano, Português, Nederlands, Polski, Українська
 - Her dilde 3 ses (Türkçe: Ela, Kaan, Deniz)
 - Cevaplar yazılırken cümle cümle seslendirme (bütün cevabı beklemez)
-- Hız ayarı, otomatik okuma, sohbet geçmişi (yalnızca tarayıcında saklanır)
+- Hız ayarı, otomatik okuma, Türkçe seslerde duygu seçimi (mutlu, sakin, üzgün…), sohbet geçmişi
+  (yalnızca tarayıcında saklanır)
 - Kendi ince ayarlı modelimiz: Qwen3-4B-Instruct-2507 üzerinde **10.000 adımlık QLoRA eğitimi**
-  (10 dilde Aya + OpenAssistant verisi ve kimlik örnekleri; sesli okumaya uygun kısa ve düz cevaplar)
+  (10 dilde gerçek kullanıcı sorularına sesli okumaya uygun, kısa ve düz cevaplar + kimlik örnekleri)
 - Toplam boyut yaklaşık 3 GB (model + sesler + çalışma ortamı)
 
 **Kurulum (Windows)**
 
-1. [Python 3.10+](https://www.python.org/downloads/) kur.
-2. Bu repoyu indir, klasörde `start.bat`'a çift tıkla. İlk açılışta `setup.ps1` çalışır ve
-   llama.cpp'yi, dil modelini ve sesleri indirir.
+1. Bu repoyu indir (Code → Download ZIP) ve bir klasöre çıkar.
+2. `start.bat`'a çift tıkla. İlk açılışta `setup.ps1` çalışır ve llama.cpp'yi, dil modelini ve
+   sesleri indirir (yaklaşık 2,7 GB). Bilgisayarında Python yoksa resmi gömülü Python'u kendisi kullanır;
+   hiçbir şeyi sisteme kurmaz.
 3. Tarayıcıda `http://127.0.0.1:8760` açılır. Dili ve sesi üstten seç, yazmaya başla.
 
 NVIDIA, AMD ve Intel ekran kartlarında Vulkan ile hızlı çalışır; ekran kartı yoksa işlemciyle de çalışır.
@@ -47,16 +49,17 @@ your computer.
 - 10 languages: Turkish, English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Ukrainian
 - 3 voices per language
 - Speech starts sentence by sentence while the answer is still being written
-- Speed control, auto-read, chat history (stored only in your browser)
-- Our own fine-tune: **10,000-step QLoRA** on Qwen3-4B-Instruct-2507 with the Aya and OpenAssistant
-  datasets in the 10 languages plus identity examples, tuned for short, plain, speakable answers
+- Speed control, auto-read, emotion for the Turkish voices, chat history (stored only in your browser)
+- Our own fine-tune: **10,000-step QLoRA** on Qwen3-4B-Instruct-2507, trained to answer real user
+  questions in the 10 languages with short, plain, speakable answers, plus identity examples
 - About 3 GB on disk in total
 
 **Install (Windows)**
 
-1. Install [Python 3.10+](https://www.python.org/downloads/).
-2. Download this repo and double-click `start.bat`. The first run executes `setup.ps1`,
-   which downloads llama.cpp, the language model and the voices.
+1. Download this repo (Code → Download ZIP) and unpack it.
+2. Double-click `start.bat`. The first run executes `setup.ps1`, which downloads llama.cpp, the
+   language model and the voices (about 2.7 GB). Without an installed Python it uses the official
+   embeddable Python; nothing is installed system-wide.
 3. Your browser opens `http://127.0.0.1:8760`. Pick a language and a voice and start chatting.
 
 Runs on NVIDIA, AMD and Intel GPUs through Vulkan, or on the CPU.
@@ -80,18 +83,33 @@ browser UI  ──/api/chat (SSE)──▶  app/server.py  ──▶  llama-serv
 
 See [CREDITS.md](CREDITS.md) for every model, dataset and voice licence.
 
-## Training (reproduce the fine-tune)
+## Training (how the model was made)
+
+1. **Prompts**: real user questions in the 10 languages from the Aya dataset and OpenAssistant
+   (both Apache-2.0); text-continuation and exam-style items are filtered out.
+2. **Self-distillation** (`training/distill.py`): the base model itself answers each prompt under the
+   app's system prompt plus strict style rules (only the selected language, 2-4 spoken sentences, no
+   Markdown/emoji). Answers in the wrong language, with Markdown, repeated sentences or cut off are
+   dropped (`lingua` language check).
+3. **Identity** examples (`training/identity.py`): name, open source, offline, languages, voices, limits.
+4. **QLoRA**, 10,000 optimizer steps (`training/train_lora.py`): 4-bit NF4 base, LoRA r=16 on all
+   linear layers, loss only on the answer, trained with the plain app system prompt, so the
+   behaviour moves into the weights without teaching new (possibly wrong) facts.
+5. **Merge → GGUF → Q3_K_M** (`training/merge_export.py`) and compare with the base model
+   (`training/eval_chat.py`). Numbers are in [docs/RESULTS.md](docs/RESULTS.md).
+
+A first attempt that trained directly on the raw human answers of Aya was stopped after 1,000
+steps: those answers are mostly web snippets and text continuations, and the model's Turkish got
+worse (repetitions). Distilling the base model's own answers fixed that.
 
 ```powershell
 pip install torch --index-url https://download.pytorch.org/whl/cu130
-pip install transformers peft bitsandbytes pandas pyarrow
-python training/prepare_data.py --aya aya_train.parquet --oasst oasst2_train.parquet --out data/train.jsonl --eval-out data/eval.jsonl
-python training/train_lora.py --base Qwen3-4B-Instruct-2507 --data data/train.jsonl --eval data/eval.jsonl --out runs/gubiai-lora --steps 10000
-python training/merge_export.py --base Qwen3-4B-Instruct-2507 --adapter runs/gubiai-lora/final --out runs/merged
+pip install transformers peft bitsandbytes pandas pyarrow lingua-language-detector
+python training/distill.py --url http://127.0.0.1:8282 --aya aya_train.parquet --oasst oasst2_train.parquet --out data/distill.jsonl
+python training/prepare_data.py --distill data/distill.jsonl --out data/train_v2.jsonl --eval-out data/eval.jsonl --identity-repeat 4
+python training/train_lora.py --base Qwen3-4B-Instruct-2507 --data data/train_v2.jsonl --eval data/eval_loss.jsonl --out runs/gubiai-lora-v2 --steps 10000 --max-len 768
+python training/merge_export.py --base Qwen3-4B-Instruct-2507 --adapter runs/gubiai-lora-v2/final --out runs/merged --llama-src <llama.cpp> --llama-bin <llama.cpp bin>
 ```
-
-`training/eval_chat.py` compares the base and the fine-tuned model (language accuracy,
-Markdown use, answer length, identity) against a running `llama-server`.
 
 ## Tests
 
