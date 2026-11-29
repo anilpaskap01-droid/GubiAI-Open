@@ -21,8 +21,9 @@ stored in this git repository.
 
 * Base: [Qwen/Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507), Apache-2.0.
 * Fine-tuning data: [CohereForAI/aya_dataset](https://huggingface.co/datasets/CohereForAI/aya_dataset)
-  (Apache-2.0) for the 10 languages, plus identity examples written for this project
-  (`training/identity.py`).
+  (Apache-2.0) for the 10 languages, [OpenAssistant/oasst2](https://huggingface.co/datasets/OpenAssistant/oasst2)
+  (Apache-2.0) first-turn pairs to top up German, French, Italian, Polish, Dutch and Ukrainian, plus
+  identity examples written for this project (`training/identity.py`).
 * The released fine-tuned weights (`gubiai-open-4b-*.gguf`) are a derivative of Qwen3 and are
   distributed under Apache-2.0.
 

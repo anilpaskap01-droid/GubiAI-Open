@@ -7,6 +7,8 @@
 
 <p align="center"><a href="#türkçe">Türkçe</a> · <a href="#english">English</a></p>
 
+<p align="center"><img src="docs/screenshot.png" width="820" alt="GubiAI Open screenshot"></p>
+
 ---
 
 ## Türkçe
@@ -22,7 +24,7 @@ Konuşmaların hiçbir sunucuya gitmez; her şey senin bilgisayarında çalış�
 - Cevaplar yazılırken cümle cümle seslendirme (bütün cevabı beklemez)
 - Hız ayarı, otomatik okuma, sohbet geçmişi (yalnızca tarayıcında saklanır)
 - Kendi ince ayarlı modelimiz: Qwen3-4B-Instruct-2507 üzerinde **10.000 adımlık QLoRA eğitimi**
-  (10 dilde Aya veri seti + kimlik örnekleri, sesli okumaya uygun kısa ve düz cevaplar)
+  (10 dilde Aya + OpenAssistant verisi ve kimlik örnekleri; sesli okumaya uygun kısa ve düz cevaplar)
 - Toplam boyut yaklaşık 3 GB (model + sesler + çalışma ortamı)
 
 **Kurulum (Windows)**
@@ -46,8 +48,8 @@ your computer.
 - 3 voices per language
 - Speech starts sentence by sentence while the answer is still being written
 - Speed control, auto-read, chat history (stored only in your browser)
-- Our own fine-tune: **10,000-step QLoRA** on Qwen3-4B-Instruct-2507 with the Aya dataset in the
-  10 languages plus identity examples, tuned for short, plain, speakable answers
+- Our own fine-tune: **10,000-step QLoRA** on Qwen3-4B-Instruct-2507 with the Aya and OpenAssistant
+  datasets in the 10 languages plus identity examples, tuned for short, plain, speakable answers
 - About 3 GB on disk in total
 
 **Install (Windows)**
@@ -83,7 +85,7 @@ See [CREDITS.md](CREDITS.md) for every model, dataset and voice licence.
 ```powershell
 pip install torch --index-url https://download.pytorch.org/whl/cu130
 pip install transformers peft bitsandbytes pandas pyarrow
-python training/prepare_data.py --aya aya_train.parquet --out data/train.jsonl --eval-out data/eval.jsonl
+python training/prepare_data.py --aya aya_train.parquet --oasst oasst2_train.parquet --out data/train.jsonl --eval-out data/eval.jsonl
 python training/train_lora.py --base Qwen3-4B-Instruct-2507 --data data/train.jsonl --eval data/eval.jsonl --out runs/gubiai-lora --steps 10000
 python training/merge_export.py --base Qwen3-4B-Instruct-2507 --adapter runs/gubiai-lora/final --out runs/merged
 ```
