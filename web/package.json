@@ -1,0 +1,12 @@
+{
+  "name": "gubiai-web",
+  "private": true,
+  "description": "GubiAI in the browser: build-time dependencies that tools/build_web.py copies into the site.",
+  "license": "MIT",
+  "devDependencies": {
+    "@diffusionstudio/piper-wasm": "1.0.0",
+    "@mlc-ai/web-llm": "0.2.88",
+    "coi-serviceworker": "0.1.7",
+    "onnxruntime-web": "1.31.1"
+  }
+}
