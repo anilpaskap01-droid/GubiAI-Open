@@ -46,7 +46,9 @@ def pack_voices(models: Path, out: Path) -> Path:
     dst = out / f"gubiai-voices-v{VOICES_VERSION}.zip"
     with zipfile.ZipFile(dst, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for p in sorted(needed):
-            z.write(p, p.relative_to(tts).as_posix())
+            # int8 weights barely compress: store them, deflate only the small text files
+            kind = zipfile.ZIP_STORED if p.suffix in (".onnx", ".npy") else zipfile.ZIP_DEFLATED
+            z.write(p, p.relative_to(tts).as_posix(), compress_type=kind)
         z.write(ROOT / "CREDITS.md", "CREDITS.md")
     return dst
 
@@ -54,12 +56,18 @@ def pack_voices(models: Path, out: Path) -> Path:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--models", type=Path, default=ROOT / "models")
-    p.add_argument("--model", type=Path, required=True)
-    p.add_argument("--base-model", type=Path, required=True)
-    p.add_argument("--base-url", required=True)
-    p.add_argument("--llama-zip", type=Path, required=True)
+    p.add_argument("--model", type=Path)
+    p.add_argument("--base-model", type=Path)
+    p.add_argument("--base-url")
+    p.add_argument("--llama-zip", type=Path)
     p.add_argument("--out", type=Path, default=ROOT / "dist")
+    p.add_argument("--voices-only", action="store_true")
     a = p.parse_args(argv)
+    if a.voices_only:
+        a.out.mkdir(parents=True, exist_ok=True)
+        v = pack_voices(a.models, a.out)
+        print(v, v.stat().st_size, sha256(v))
+        return 0
 
     a.out.mkdir(parents=True, exist_ok=True)
     voices = pack_voices(a.models, a.out)

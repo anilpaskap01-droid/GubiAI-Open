@@ -94,20 +94,28 @@
     say(text, voice, speed) {
       text = (text || "").trim();
       if (!text || !/[\p{L}\p{N}]/u.test(text)) return;
-      const gen = this.gen;
-      const job = fetch("/api/tts", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, voice, speed }),
-      }).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
-      this.queue.push({ job, gen });
+      this.queue.push({ text, voice, speed, gen: this.gen, job: null });
+      this._prefetch();
       this._pump();
       this._changed();
+    }
+    // Synthesize at most two sentences ahead, so stopping does not leave the server busy.
+    _prefetch() {
+      for (const item of this.queue.slice(0, 2)) {
+        if (item.job) continue;
+        item.job = fetch("/api/tts", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: item.text, voice: item.voice, speed: item.speed }),
+        }).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+      }
     }
     async _pump() {
       if (this.playing) return;
       this.playing = true;
       while (this.queue.length) {
+        this._prefetch();
         const item = this.queue.shift();
+        this._prefetch();
         const blob = await item.job;
         if (item.gen !== this.gen || !blob || blob.size < 200) continue;
         const url = URL.createObjectURL(blob);

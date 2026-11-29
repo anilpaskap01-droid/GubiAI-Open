@@ -87,6 +87,7 @@ def main(argv=None) -> int:
     p.add_argument("--notes-file", type=Path, default=None)
     p.add_argument("--target", default="main")
     p.add_argument("--replace", action="store_true", help="delete assets with the same name first")
+    p.add_argument("--draft", action="store_true", help="create/keep the release as a draft")
     p.add_argument("files", nargs="*", type=Path)
     a = p.parse_args(argv)
 
@@ -95,13 +96,13 @@ def main(argv=None) -> int:
     notes = a.notes_file.read_text(encoding="utf-8") if a.notes_file else ""
     try:
         rel = api("GET", f"{base}/releases/tags/{a.tag}", tok)
-        rel = api("PATCH", f"{base}/releases/{rel['id']}", tok, {"name": a.title, "body": notes})
+        rel = api("PATCH", f"{base}/releases/{rel['id']}", tok, {"name": a.title, "body": notes, "draft": a.draft})
         print("release exists:", rel["html_url"])
     except urllib.error.HTTPError as e:
         if e.code != 404:
             raise
         rel = api("POST", f"{base}/releases", tok, {"tag_name": a.tag, "target_commitish": a.target,
-                                                    "name": a.title, "body": notes, "draft": False})
+                                                    "name": a.title, "body": notes, "draft": a.draft})
         print("release created:", rel["html_url"])
     existing = {x["name"]: x for x in rel.get("assets", [])}
     for f in a.files:
